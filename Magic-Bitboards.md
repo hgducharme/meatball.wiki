@@ -1,14 +1,11 @@
-
-## Magic bitboards
-
-### Process
+# Process
 
 1. Create the bitmask representing the squares that could block the current piece from moving. Commonly called the relevant occupancy bits, or the relevant occupancy set. For example, for a rook on A1, the relevant occupancy set would be the squares A2-A7 and B1-G1. They is the key to the hash map.
 2. Generate the index that will be used to lookup the piece's attack set for a given blocking configuration. To do this, multiply the relevant occupancy bitmask by a "magic number" (see below for finding magic numbers)
 3. Hash the index to reduce the size of the tables. To do this, right shift the resulting product by `64 - n` bits, where `n` is the number of bits in the resulting product `i`.
 4. Use the index `i` generated in step 3 to access a pre-initialized move database
 
-### What are "magic numbers"
+# What are "magic numbers"
 
 The goal of a magic number is such that when it is multiplied against an occupancy mask, it maps the scattered placement of occupied bits into a consecutive ordering in the most significant bit positions. This function, which maps the relevant occupancy set to a range of attack-sets per square, is [surjective](https://en.wikipedia.org/wiki/Surjective_function). The equation is:
 
@@ -33,7 +30,7 @@ for bishop on b1,     magic number        the masked bits
 . . . . . . . .      . . . . . . . .     . . . . . . . .
 ```
 
-### An example
+# An example
 
 Consider a rook on A1, then the **blocker mask** ${}^R B^{A1}$ is:
 
@@ -104,7 +101,7 @@ To store this attack board, we multiply all the unique blocker configurations ${
 where $>>$ is the right shift operator and $\Vert x \Vert$ denotes the number of set bits in a binary number `x`. 
 
 
-### Finding magic numbers and creating the attack database
+# Finding magic numbers and creating the attack database
 
 The brute force way for finding magic numbers that give perfect hashing for a piece `s` on square `s` is the following:
 
@@ -121,7 +118,7 @@ The brute force way for finding magic numbers that give perfect hashing for a pi
 
 5. If the loop ends with no clashes, then this is a valid magic number for the piece $p$ on square $s$
 
-## Resources
+# Resources
 - [Chess programming wiki](https://www.chessprogramming.org/Magic_Bitboards)
 - [This blog post](https://rhysre.net/fast-chess-move-generation-with-magic-bitboards.html)
 - [A second blog post](https://analog-hors.github.io/site/magic-bitboards/)
