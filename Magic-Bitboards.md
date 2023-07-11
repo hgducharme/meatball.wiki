@@ -104,7 +104,7 @@ To store this attack board, we multiply all the unique blocker configurations ${
 ({}^R B^{A1}_j \cdot {}^R m^{A1}) >> (64 - \Vert {}^R B^{A1}_j \cdot {}^R m^{A1} \Vert)
 ```
 
-where $>>$ is the right shift operator and $\Vert x \Vert$ denotes the number of set bits in a binary number `x`. 
+where $>>$ is the right shift operator and $\Vert x \Vert$ denotes the number of set bits in a binary number $x$.
 
 
 # Finding magic numbers and creating the attack database
