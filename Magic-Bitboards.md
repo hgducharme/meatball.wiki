@@ -128,3 +128,4 @@ The brute force way for finding magic numbers that give perfect hashing for a pi
 - [Chess programming wiki](https://www.chessprogramming.org/Magic_Bitboards)
 - [This blog post](https://rhysre.net/fast-chess-move-generation-with-magic-bitboards.html)
 - [A second blog post](https://analog-hors.github.io/site/magic-bitboards/)
+- [Another blog post](http://vicki-chess.blogspot.com/2013/04/magics.html)
