@@ -98,7 +98,7 @@ Given some blocker configuration ${}^R B^{A1}_i$ for a rook on A1, we desire to 
 (4096 blocker configurations) * (64 bits/blocker configuration) * (64 squares) = 16,777,216 bits ~= 2.1 MB
 ``` 
 
-To store this attack board, we multiply all the unique blocker configurations ${}^R B^{A1}_j$ for $j \in {{1, ..., 4096}}$ by a magic number specific to a rook on A1 ${}^R m^{A1}$ and then hash the product using the following formula. This becomes our index to the database.
+To store this attack board, we multiply all the unique blocker configurations ${}^R B^{A1}_j$ for $j \in [1, 4096]$ by a magic number specific to a rook on A1 ${}^R m^{A1}$ and then hash the product using the following formula. This becomes our index to the database.
 
 ```math
 ({}^R B^{A1}_j \cdot {}^R m^{A1}) >> (64 - \Vert {}^R B^{A1}_j \cdot {}^R m^{A1} \Vert)
@@ -114,7 +114,7 @@ The brute force way for finding magic numbers that give perfect hashing for a pi
 1. Iterate over each blocker mask ${}^p B^{s}$
 2. Generate a random 64-bit integer, denoted the "magic" number ${}^p m^{s}$
 3. Create a database with $2^N$ entries where $N$ is the number of set bits in the blocker mask ${}^p B^{s}$
-4. Generate all the different blocker configurations ${}^p B^{s}_j$ for $j \in {1, ..., 2^N}$ from the blocker mask
+4. Generate all the different blocker configurations ${}^p B^{s}_j$ for $j \in [1, 2^N]$ from the blocker mask
 
    1. Calculate the attack board for the current blocker configuration
 
