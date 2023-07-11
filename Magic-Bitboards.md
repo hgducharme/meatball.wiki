@@ -113,7 +113,7 @@ The brute force way for finding magic numbers that give perfect hashing for a pi
 
 1. Iterate over each blocker mask ${}^p B^{s}$
 2. Generate a random 64-bit integer, denoted the "magic" number ${}^p m^{s}$
-3. Create a database w/ $2^N$ entries where $N$ is the number of set bits in the blocker mask ${}^p B^{s}$
+3. Create a database with $2^N$ entries where $N$ is the number of set bits in the blocker mask ${}^p B^{s}$
 4. Generate all the different blocker configurations ${}^p B^{s}_j$ for $j \in {1, ..., 2^N}$ from the blocker mask
 
    1. Calculate the attack board for the current blocker configuration
