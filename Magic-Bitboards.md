@@ -98,7 +98,7 @@ Given some blocker configuration ${}^R B^{A1}_i$ for a rook on A1, we desire to 
 (4096 blocker configurations) * (64 bits/blocker configuration) * (64 squares) = 16,777,216 bits ~= 2.1 MB
 ``` 
 
-To store this attack board, we multiply all the unique blocker configurations ${}^R B^{A1}_j$ for $j \in [1, 4096]$ by a magic number specific to a rook on A1 ${}^R m^{A1}$ and then hash the product using the following formula. This becomes our index to the database.
+To store this attack board, we multiply all the unique blocker configurations ${}^R B^{A1}_j$ for $j \in [1, 4096]$ by a magic number ${}^Rm^{A1}$ specific to a rook on A1 and then hash the product using the following formula. This becomes our index to the database.
 
 ```math
 ({}^R B^{A1}_j \cdot {}^R m^{A1}) >> (64 - \Vert {}^R B^{A1}_j \cdot {}^R m^{A1} \Vert)
