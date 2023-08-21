@@ -38,7 +38,7 @@ for bishop on b1,     magic number        the masked bits
 
 # An example
 
-Consider a rook on A1, then the **blocker mask** ${}^R B^{A1}$ is:
+Consider a rook on A1, then the **blocker mask** ${}^RB^{A1}$ is:
 
 ```
 0 0 0 0 0 0 0 0
@@ -111,7 +111,7 @@ where $>>$ is the right shift operator and $\Vert x \Vert$ denotes the number of
 
 The brute force way for finding magic numbers that give perfect hashing for a piece `s` on square `s` is the following:
 
-1. Iterate over each blocker mask ${}^p B^{s}$
+1. Iterate over each blocker mask $^p B^{s}$
 2. Generate a random 64-bit integer, denoted the "magic" number ${}^p m^{s}$
 3. Create a database with $2^N$ entries where $N$ is the number of set bits in the blocker mask ${}^p B^{s}$
 4. Generate all the different blocker configurations ${}^p B^{s}_j$ for $j \in [1, 2^N]$ from the blocker mask
