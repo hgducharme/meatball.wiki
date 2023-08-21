@@ -51,7 +51,7 @@ Consider a rook on A1, then the **blocker mask** ${}^R B^{A1}$ is:
 0 1 1 1 1 1 1 0
 ```
 
-In general, there are $2^N$ possible blocker configurations for a piece $p$ on a square $s$, where $N$ is the number of set bits in the **blocker mask** ${}^p B^{s}$. In this case, there are $2^12 = 4096$ unique blocker configurations for a rook on A1.
+In general, there are $2^N$ possible blocker configurations for a piece $p$ on a square $s$, where $N$ is the number of set bits in the **blocker mask** ${}^p B^{s}$. In this case, there are $2^{12} = 4096$ unique blocker configurations for a rook on A1.
 
 Three possible blocker configurations for a rook on A1 ${}^R B^{A1}_1$, ${}^R B^{A1}_2$, ${}^R B^{A1}_3$ are:
 
