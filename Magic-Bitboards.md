@@ -15,12 +15,14 @@ Magic bitboards are used to make attack lookups for a sliding piece faster. It i
 |                   |        |                                                                                                                                                                                                                           |                                                 |     |     |
 
 
-# Procedure
+# Algorithm
 
-1. Create the bitmask representing the squares that could block the current piece from moving. Commonly called the relevant occupancy bits, or the relevant occupancy set. For example, for a rook on A1, the relevant occupancy set would be the squares A2-A7 and B1-G1. They is the key to the hash map.
-2. Generate the index that will be used to lookup the piece's attack set for a given blocking configuration. To do this, multiply the relevant occupancy bitmask by a "magic number" (see below for finding magic numbers)
-3. Hash the index to reduce the size of the tables. To do this, right shift the resulting product by `64 - n` bits, where `n` is the number of bits in the resulting product `i`.
-4. Use the index `i` generated in step 3 to access a pre-initialized move database
+Consider a slider piece $P$ on a square $S$, then the following algorithm will generate the attack database for $P$:
+
+1. Generate all possible blocker variations for $P$ on $S$. In general, there are $2^n$ unique possible blocker variations for a relevant occupancy set, where $n$ is the number of set bits in the relevant occupancy set. Each blocker variation is a key to hash table, where the value returned will be the attack set for $P$ on $S$ for the respective blocker variation.
+2. Multiply all $2^n$ blocker variations by the designated magic number for $P$ on $S$. This is the first part in the hashing process for turning the key into a hashed index which can access the hash table.
+3. Right shift the product of (2) by the number of bits set in the respective blocker variation. This is the second (and last) part of the hashing process for turning the key (the blocker variation) into a hashed index which can access the hash table.
+4. Use the resulting key to access the pre-computer attack table.
 
 # What are "magic numbers"
 
