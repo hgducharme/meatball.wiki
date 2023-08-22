@@ -1,8 +1,19 @@
-# Terminology
+# Why use magic bitboards?
 
-- Blocker mask:
-- Blocker configuration:
-- Attack board:
+Magic bitboards are used to make attack lookups for a sliding piece faster. It involves precomputing all the possible attack sets 
+
+> The basic idea behind magic bitboards is quite simple. Instead of manually calculating sliding piece attack sets as needed, we precalculate all possible attack sets on all squares, for all possible sets of blockers (on the appropriate rank/file or diagonals). We then store the attack sets in a hash table and look them up as needed.
+
+# Nomenclature
+
+| Term              | Symbol | Description                                                                                                                                                                                                               | Other commonly used terms                       |     |     |
+| ----------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | --- | --- |
+| Blocker mask      | b      | the bitboard representing all of the squares in the piece's attack ray that could potentially block the piece from moving. For example, the relevant occupancy set for a rook on A1 would be the squares A2-A7 and B1-G1. | relevant occupancy set, relevant occupancy bits |     |     |
+| Blocker variation | bv     | a bitboard that represents a subset of the relevant occupancy set                                                                                                                                                         | masked blockers                                 |     |     |
+| Attack board      | ab     | a bitboard representing the sliding piece's available attacks given some blocker variation                                                                                                                                |                                                 |     |     |
+| Magic number      | mn     | a random 64 bit integer                                                                                                                                                                                                   |                                                 |     |     |
+|                   |        |                                                                                                                                                                                                                           |                                                 |     |     |
+
 
 # Procedure
 
