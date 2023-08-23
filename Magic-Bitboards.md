@@ -3,12 +3,12 @@
 Magic bitboards speed up the process of determining the valid attacks for a sliding piece (rook, bishop, and queen) on some square. The increase in speed comes from pre-computing the valid attack sets for each sliding piece on each square, as opposed to calculating the attack set on the fly every time. These pre-computed attack sets are stored in a hash table and are indexed as needed.
 # Nomenclature
 
-| Term                     | Other commonly used terms                                                            | Symbol | Description                                                                                                                                        |
-| ------------------------ | ------------------------------------------------------------------------------------ | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Universal blocker set** | relevant blocker set, relevant occupancy set, relevant occupancy bits, blocker mask | $U$    | the bitboard representing all of the squares in the piece's attack ray that could potentially block the piece from moving to the edge of the board |
-| **Blocker variation**    | masked blockers                                                                      | $B$    | a bitboard that represents a subset/variation/permutation of the universal blocker set                                                                                  |
-| **Attack board**         |                                                                                      | $A$    | a bitboard representing the sliding piece's available attacks given some blocker variation                                                         |
-| **Magic number**         |                                                                                      | $m$    | a random 64 bit integer                                                                                                                            |
+| Term                      | Symbol | Description                                                                                                                                        |
+| ------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Universal blocker set** | $U$    | the bitboard representing all of the squares in the piece's attack ray that could potentially block the piece from moving to the edge of the board |
+| **Blocker variation**     | $B$    | a bitboard that represents a subset/variation/permutation of the universal blocker set                                                             |
+| **Attack board**          | $A$    | a bitboard representing the sliding piece's available attacks given some blocker variation                                                         |
+| **Magic number**          | $m$    | a random 64 bit integer                                                                                                                            |
 # Theory
 
 We aim to create a database such that, given a state of the board, we can quickly look up the legal attacks for a sliding piece $P \in \{ \text{bishop}, \text{rook} \}$. Without loss of generality, we can safely ignore the queen as a sliding piece since the queen's legal attacks are simply the union of the bishop's and rook's legal attacks.
