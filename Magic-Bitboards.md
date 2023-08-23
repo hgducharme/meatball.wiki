@@ -17,9 +17,7 @@ Allow $P$ to be on a square $S$. The universal blocker set ${}^P U^{S}$ for $P$ 
 
 Since ${}^P B^{S}_i$ is a 64-bit integer and we must store $2^n$ entries for every $P$ on every $S$, it is desirable to reduce the memory requirements by hashing ${}^P B^{S}_i$ into an integer with as minimal amount of bits as possible. We define the [surjective](https://en.wikipedia.org/wiki/Surjective_function) [hash function](https://en.wikipedia.org/wiki/Hash_function) $H$ as
 
-'''math
-H({}^P B^S_i) = ({}^P B^S_i \cdot {}^P m^S) \gg (64 - \Vert {}^P B^S_i \Vert)
-'''
+$$H({}^P B^S_i) = ({}^P B^S_i \cdot {}^P m^S) \gg (64 - \Vert {}^P B^S_i \Vert)$$
 
 where $\gg$ denotes the bitwise right shift operator, and ${}^P m^S$ is the chosen "magic" number for $P$ on $S$. The "magic" number is a random 64-bit integer selected in order to ensure perfect hashing. The goal of a magic number is such that when it is multiplied against a blocker variation, it maps the scattered placement of occupied bits into a consecutive ordering in the most significant bit positions of the product.
 # Algorithm
@@ -90,25 +88,19 @@ We hope that by indexing the rook attack database with this unique **blocker var
 
 $n = 12$ happens to be the maximum amount of possible blocker squares for a rook on any given square, so we can (inefficiently) create a database that holds 4096 entries for each square. That is, we create the database `rookAttacks[64][4096]` which should require $\approx$ 2.1 MB of memory.
 
-'''math
-\begin{align}
-
+$$
+\begin{aligned}
 (4096 \ \text{blocker configurations}) \cdot (64 \ \text{bits}/\text{blocker configuration}) \cdot (64 \ \text{squares}) &= 16,777,216 \ \text{bits} \\
-
 &= 2,097,152 \ \text{bytes} \\
-
 &\approx 2.1 \ \text{MB}
-
-\end{align}
-'''
+\end{aligned}
+$$
 
 A more efficient database would allocate only the necessary amount of space for the amount of unique **blocker variations** for each square. A rook has $2^{11} = 2048$ unique **blocker variations** on square B1 and $2^{10} = 1024$ unique **blocker variations** on square A4. Therefore, an efficient 2D database would be structured such that `rookAttacks[0]` has $2^{12} = 4096$ entries for square A1, `rookAttacks[1]` has $2^{11} = 2048$ entries for square B1, and `rookAttacks[24]` has $2^{10} = 1024$ entries for square A4.
 
 To index the attack database we must pass the unique **blocker variation** ${}^R B^{A1}_4$ from above through the hashing function
 
-'''math
-H({}^R B^{A1}_4) = ({}^R B^{A1}_4 \cdot {}^R m^{A1}) \gg (64 - \Vert {}^R B^{A1}_4 \Vert)
-'''math
+$$H({}^R B^{A1}_4) = ({}^R B^{A1}_4 \cdot {}^R m^{A1}) \gg (64 - \Vert {}^R B^{A1}_4 \Vert)$$
 
 # How to search for magic numbers
 
