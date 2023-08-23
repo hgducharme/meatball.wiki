@@ -13,17 +13,13 @@ Magic bitboards speed up the process of determining the valid attacks for a slid
 
 We aim to create a database such that given a state of the board we can quickly look up the legal attacks for a sliding piece $P \in \{ \text{bishop}, \text{rook} \}$. Without loss of generality, we can safely ignore the queen as a sliding piece since the queen's legal attacks are simply the union of the bishop's and rook's legal attacks.
 
-Allow $P$ to be on a square $S$. The universal blocker set ${}^P \! B^{S}$ for $P$ on $S$ is defined as the bitboard with all squares that could prevent $P$ from legally moving to the edge of the board set to one. Define the norm operator $\Vert \cdot \Vert$ on a bitboard operand to be the number of set bits in the bitboard. Then there are $2^n$ unique blocker variations for ${}^P \! B^{S}$ where $n = \Vert {}^P \! B^{S} \Vert$. Let ${}^P \! B^{S}_i$ denote a unique blocker variation for $i \in [1, 2^n]$, and note that ${}^P \! B^{S}_i$ acts as the key to the attack database.
+Allow $P$ to be on a square $S$. The universal blocker set ${}^P U^{S}$ for $P$ on $S$ is defined as the bitboard with all squares that could prevent $P$ from legally moving to the edge of the board set to one. Define the norm operator $\Vert \cdot \Vert$ on a bitboard operand to be the number of set bits in the bitboard. Then there are $2^n$ unique blocker variations for ${}^P U^{S}$ where $n = \Vert {}^P U^{S} \Vert$. Let ${}^P B^{S}_i \subseteq {}^P U^{S}$ denote a unique blocker variation with $i \in [1, 2^n]$. ${}^P B^{S}_i$ will act as the key to the attack database.
 
-Since ${}^P \! B^{S}_i$ is a 64-bit integer and we must store 
-
-To access the attack database using a **blocker variation** as a key, we must pass it through the hashing function defined by
-
+Since ${}^P B^{S}_i$ is a 64-bit integer and we must store $2^n$ entries for every $P$ on every $S$, it is desirable to reduce the memory requirements by hashing ${}^P B^{S}_i$ into an integer with as minimal amount of bits as possible. We define the [surjective](https://en.wikipedia.org/wiki/Surjective_function) [hash function](https://en.wikipedia.org/wiki/Hash_function) $H$ as
 $$
-H({}^P \! B^S_i) = ({}^P \! B^S_i \cdot {}^P m^S) \gg (64 - \Vert {}^P \! B^S_i \Vert)
+H({}^P B^S_i) = ({}^P B^S_i \cdot {}^P m^S) \gg (64 - \Vert {}^P B^S_i \Vert)
 $$
-
-where ${}^P \! B^S_i$ is some **blocker variation** for the piece $P$ on square $S$, ${}^P m^S$ is the magic number for $P$ on $S$, $\gg$ denotes the bitwise right shift operator, and $\Vert \cdot \Vert$ is the norm operator that measures the number of set bits in the binary integer operand.
+where $\gg$ denotes the bitwise right shift operator, and ${}^P m^S$ is the chosen "magic" number for $P$ on $S$. The "magic" number is a random 64-bit integer selected in order to ensure perfect hashing. The goal of a magic number is such that when it is multiplied against a blocker variation, it maps the scattered placement of occupied bits into a consecutive ordering in the most significant bit positions of the product.
 # Algorithm
 
 Consider a slider piece $P$ on a square $S$, then the following algorithm will produce the attack board given some blocker variation:
@@ -34,7 +30,7 @@ Consider a slider piece $P$ on a square $S$, then the following algorithm will p
 4. Use the resulting key to access the pre-computed attack table
 # An example
 
-Consider a rook on A1, then the **relevant blocker set** ${}^R \! B^{A1}$ is
+Consider a rook on A1, then the **relevant blocker set** ${}^R B^{A1}$ is
 
 ```
 0 0 0 0 0 0 0 0
@@ -51,7 +47,7 @@ Note that the **relevant blocker set** does not include the edges of the board b
 
 There are $2^{12} = 4096$ unique **blocker variations** for a rook on A1. In general, there are $2^n$ unique **blocker variations** for a piece $P$ on a square $S$, where $n$ is the number of set bits in the **relevant blocker set** ${}^P B^{S}$.
 
-Three possible **blocker variations** ${}^R \! B^{A1}_1$, ${}^R \! B^{A1}_2$, ${}^R \! B^{A1}_3$ for a rook on A1 include the following
+Three possible **blocker variations** ${}^R B^{A1}_1$, ${}^R B^{A1}_2$, ${}^R B^{A1}_3$ for a rook on A1 include the following
 
 ```
 0 0 0 0 0 0 0 0    1 0 0 0 0 0 0 0    1 0 0 0 0 0 0 0
@@ -64,7 +60,7 @@ Three possible **blocker variations** ${}^R \! B^{A1}_1$, ${}^R \! B^{A1}_2$, ${
 0 0 0 1 1 1 1 0    0 0 0 1 0 0 0 1    0 0 0 1 0 0 0 0
 ```
 
-Notice that we only care about the first set bit in each direction, so all of these **blocker variations** can be reduced to a unique **blocker variation** ${}^R \! B^{A1}_4$
+Notice that we only care about the first set bit in each direction, so all of these **blocker variations** can be reduced to a unique **blocker variation** ${}^R B^{A1}_4$
 
 ```
 0 0 0 0 0 0 0 0
@@ -77,7 +73,7 @@ Notice that we only care about the first set bit in each direction, so all of th
 0 0 0 1 0 0 0 0
 ```
 
-We hope that by indexing the rook attack database with this unique **blocker variation** we get the following **attack board** ${}^R \! A^{A1}_1$ in return:
+We hope that by indexing the rook attack database with this unique **blocker variation** we get the following **attack board** ${}^R A^{A1}_1$ in return:
 
 ```
 0 0 0 0 0 0 0 0
@@ -106,21 +102,21 @@ $$
 
 A more efficient database would allocate only the necessary amount of space for the amount of unique **blocker variations** for each square. A rook has $2^{11} = 2048$ unique **blocker variations** on square B1 and $2^{10} = 1024$ unique **blocker variations** on square A4. Therefore, an efficient 2D database would be structured such that `rookAttacks[0]` has $2^{12} = 4096$ entries for square A1, `rookAttacks[1]` has $2^{11} = 2048$ entries for square B1, and `rookAttacks[24]` has $2^{10} = 1024$ entries for square A4.
 
-To index the attack database we must pass the unique **blocker variation** ${}^R \! B^{A1}_4$ from above through the hashing function
+To index the attack database we must pass the unique **blocker variation** ${}^R B^{A1}_4$ from above through the hashing function
 $$
-H({}^R \! B^{A1}_4) = ({}^R \! B^{A1}_4 \cdot {}^R m^{A1}) \gg (64 - \Vert {}^R \! B^{A1}_4 \Vert)
+H({}^R B^{A1}_4) = ({}^R B^{A1}_4 \cdot {}^R m^{A1}) \gg (64 - \Vert {}^R B^{A1}_4 \Vert)
 $$
 # How to search for magic numbers
 
 The brute force way for finding magic numbers that give perfect hashing for a piece $P$ on a square $S$ is the following:
 
-1. Iterate over each **relevant blocker set** $^P \! B^{S}$
+1. Iterate over each **relevant blocker set** $^P B^{S}$
 2. Generate a random 64-bit integer, this is our magic number ${}^P m^{S}$
-3. (OPTION FOR INEFFICIENT DATABASE - only choose one) Allocate space for the attack database with $2^n$ entries for each square, where $n = \Vert {}^P \! B^S \Vert$ is the number of set bits in the ${}^P \! B^{S}$
-4. Generate all the different **unique blocker variations** ${}^P \! B^{S}_i$  for $i \in [1, 2^n]$ from the **relevant blocker set**
-	1. (OPTION FOR EFFICIENT DATABASE - only choose one) Allocate space for the attack database with $2^n$ entries for each square, where $n = \Vert {}^P \! B^S_i \Vert$ is the number of set bits in ${}^P \! B^{S}_i$
-	2. Calculate the **attack board** ${}^P \! A^{S}_i$ for the current **unique blocker variation**
-	3. Generate the database index $H({}^P \! B^S_i)$ by passing ${}^P \! B^{S}_i$ through the hashing function
+3. (OPTION FOR INEFFICIENT DATABASE - only choose one) Allocate space for the attack database with $2^n$ entries for each square, where $n = \Vert {}^P B^S \Vert$ is the number of set bits in the ${}^P B^{S}$
+4. Generate all the different **unique blocker variations** ${}^P B^{S}_i$  for $i \in [1, 2^n]$ from the **relevant blocker set**
+	1. (OPTION FOR EFFICIENT DATABASE - only choose one) Allocate space for the attack database with $2^n$ entries for each square, where $n = \Vert {}^P B^S_i \Vert$ is the number of set bits in ${}^P B^{S}_i$
+	2. Calculate the **attack board** ${}^P A^{S}_i$ for the current **unique blocker variation**
+	3. Generate the database index $H({}^P B^S_i)$ by passing ${}^P B^{S}_i$ through the hashing function
 	4. If the database slot is empty for this index, then store the attack board. Otherwise, if there is already an entry, then generate a new magic number and restart at step 4.3
 5. If the loop ends with no collisions, then ${}^P m^{S}$ is a valid magic number for $P$ on $S$. Otherwise, collisions indicate that the magic number produces the same hashed index as a different magic number, and the goal here is perfect hashing
 # Resources
