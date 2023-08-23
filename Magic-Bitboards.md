@@ -16,9 +16,11 @@ We aim to create a database such that, given a state of the board, we can quickl
 Allow $P$ to be on a square $S$. The universal blocker set ${}^P U^{S}$ for $P$ on $S$ is defined as the bitboard with all squares that could prevent $P$ from legally moving to the edge of the board set to one. Define the norm operator $\Vert \cdot \Vert$ on a bitboard operand to be the number of set bits in the bitboard. It can be shown that there are $2^n$ unique blocker variations for ${}^P U^{S}$ where $n = \Vert {}^P U^{S} \Vert$. Let ${}^P B^{S}_i \subseteq {}^P U^{S}$ for $i \in [1, 2^n]$ denote a unique blocker variation for $P$ on $S$. This unique blocker variation will act as the key to the attack database.
 
 Since ${}^P B^{S}_i$ is a 64-bit integer and we must store $2^n$ entries for every $P$ on every $S$, it is desirable to reduce the memory requirements by hashing ${}^P B^{S}_i$ into an integer with as few bits as possible. We define the [surjective](https://en.wikipedia.org/wiki/Surjective_function) [hash function](https://en.wikipedia.org/wiki/Hash_function) $H$ as
+
 $$
 H({}^P B^S_i) = ({}^P B^S_i \cdot {}^P m^S) \gg (64 - \Vert {}^P B^S_i \Vert)
 $$
+
 where $\gg$ denotes the bitwise right shift operator, and ${}^P m^S$ is the chosen "magic" number for $P$ on $S$. The "magic" number is a random 64-bit integer selected in order to ensure perfect hashing. The goal of a magic number is such that when it is multiplied against a blocker variation, it maps the scattered placement of occupied bits into a consecutive ordering in the most significant bit positions of the product.
 
 For example, consider a bishop on B1. The following image shows the effect the magic number has on the universal blocker set, and why it is desirable to right shift the product by $64 - \Vert {}^P B^S_i \Vert$.
