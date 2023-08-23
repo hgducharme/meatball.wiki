@@ -1,57 +1,40 @@
 # Why use magic bitboards?
 
-Magic bitboards are used to make attack lookups for a sliding piece faster. It involves precomputing all the possible attack sets 
-
-> The basic idea behind magic bitboards is quite simple. Instead of manually calculating sliding piece attack sets as needed, we precalculate all possible attack sets on all squares, for all possible sets of blockers (on the appropriate rank/file or diagonals). We then store the attack sets in a hash table and look them up as needed.
-
+Magic bitboards speed up the process of determining the valid attacks for a sliding piece (rook, bishop, and queen) on some square. The increase in speed comes from pre-computing the valid attack sets for each sliding piece on each square, as opposed to calculating the attack set on the fly every time. These pre-computed attack sets are stored in a hash table and are indexed as needed.
 # Nomenclature
 
-| Term              | Symbol | Description                                                                                                                                                                                                               | Other commonly used terms                       |     |     |
-| ----------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | --- | --- |
-| Blocker mask      | b      | the bitboard representing all of the squares in the piece's attack ray that could potentially block the piece from moving. For example, the relevant occupancy set for a rook on A1 would be the squares A2-A7 and B1-G1. | relevant occupancy set, relevant occupancy bits |     |     |
-| Blocker variation | bv     | a bitboard that represents a subset of the relevant occupancy set                                                                                                                                                         | masked blockers                                 |     |     |
-| Attack board      | ab     | a bitboard representing the sliding piece's available attacks given some blocker variation                                                                                                                                |                                                 |     |     |
-| Magic number      | mn     | a random 64 bit integer                                                                                                                                                                                                   |                                                 |     |     |
-|                   |        |                                                                                                                                                                                                                           |                                                 |     |     |
+| Term                     | Other commonly used terms                                                            | Symbol | Description                                                                                                                |
+| ------------------------ | ------------------------------------------------------------------------------------ | ------ | -------------------------------------------------------------------------------------------------------------------------- |
+| **Relevant blocker set** | universal blocker set, relevant occupancy set, relevant occupancy bits, blocker mask | $B$    | the bitboard representing all of the squares in the piece's attack ray that could potentially block the piece from moving. |
+| **Blocker variation**    | masked blockers                                                                      | $B_j$  | a bitboard that represents a subset of the relevant occupancy set                                                          |
+| **Attack board**         |                                                                                      | $A$    | a bitboard representing the sliding piece's available attacks given some blocker variation                                 |
+| **Magic number**         |                                                                                      | $m$    | a random 64 bit integer                                                                                                    |
+# Theory
 
+We aim to create a database such that given a state of the board we can quickly look up the legal attacks for a sliding piece $P \in \{ \text{bishop}, \text{rook} \}$. Without loss of generality, we can safely ignore the queen as a sliding piece since the queen's legal attacks are simply the union of the bishop's and rook's legal attacks.
 
+Allow $P$ to be on a square $S$. The universal blocker set ${}^P \! B^{S}$ for $P$ on $S$ is defined as the bitboard with all squares that could prevent $P$ from legally moving to the edge of the board set to one. Define the norm operator $\Vert \cdot \Vert$ on a bitboard operand to be the number of set bits in the bitboard. Then there are $2^n$ unique blocker variations for ${}^P \! B^{S}$ where $n = \Vert {}^P \! B^{S} \Vert$. Let ${}^P \! B^{S}_i$ denote a unique blocker variation for $i \in [1, 2^n]$, and note that ${}^P \! B^{S}_i$ acts as the key to the attack database.
+
+Since ${}^P \! B^{S}_i$ is a 64-bit integer and we must store 
+
+To access the attack database using a **blocker variation** as a key, we must pass it through the hashing function defined by
+
+$$
+H({}^P \! B^S_i) = ({}^P \! B^S_i \cdot {}^P m^S) \gg (64 - \Vert {}^P \! B^S_i \Vert)
+$$
+
+where ${}^P \! B^S_i$ is some **blocker variation** for the piece $P$ on square $S$, ${}^P m^S$ is the magic number for $P$ on $S$, $\gg$ denotes the bitwise right shift operator, and $\Vert \cdot \Vert$ is the norm operator that measures the number of set bits in the binary integer operand.
 # Algorithm
 
-Consider a slider piece $P$ on a square $S$, then the following algorithm will generate the attack database for $P$:
+Consider a slider piece $P$ on a square $S$, then the following algorithm will produce the attack board given some blocker variation:
 
-1. Generate all possible blocker variations for $P$ on $S$. In general, there are $2^n$ unique possible blocker variations for a relevant occupancy set, where $n$ is the number of set bits in the relevant occupancy set. Each blocker variation is a key to hash table, where the value returned will be the attack set for $P$ on $S$ for the respective blocker variation.
-2. Multiply all $2^n$ blocker variations by the designated magic number for $P$ on $S$. This is the first part in the hashing process for turning the key into a hashed index which can access the hash table.
-3. Right shift the product of (2) by the number of bits set in the respective blocker variation. This is the second (and last) part of the hashing process for turning the key (the blocker variation) into a hashed index which can access the hash table.
-4. Use the resulting key to access the pre-computer attack table.
-
-# What are "magic numbers"
-
-The goal of a magic number is such that when it is multiplied against an occupancy mask, it maps the scattered placement of occupied bits into a consecutive ordering in the most significant bit positions. This function, which maps the relevant occupancy set to a range of attack-sets per square, is [surjective](https://en.wikipedia.org/wiki/Surjective_function). The equation is:
-
-```
-index = (occupancy set * magic number) >> (64 - number of bits in occupancy set)
-```
-
-For example, consider a bishop on B1:
-
-```
-                                          any consecutive
-relevant occupancy                        combination of
-for bishop on b1,     magic number        the masked bits
-5 bits
-. . . . . . . .      . . . . . . . .     . . .[C D E F G]
-. . . . . . . .      . 1 . . . . . .     . . . . . . . .
-. . . . . . G .      . 1 . . . . . .     . . . . . . . .
-. . . . . F . .      . 1 . . . . . .     . . . . . . . .
-. . . . E . . .   *  . 1 . . . . . .  =  . . garbage . .   >> (64 - 5)
-. . . D . . . .      . 1 . . . . . .     . . . . . . . .
-. . C . . . . .      . . . . . . . .     . . . . . . . .
-. . . . . . . .      . . . . . . . .     . . . . . . . .
-```
-
+1. Turn the state of the board into a binary integer, this becomes the **unique blocker variation** for $P$ on $S$, which is the key to the database
+2. Multiply the **unique blocker variation** by the designated magic number for $P$ on $S$. This is the first part in the hashing process for turning the key into a hashed index which can access the hash table
+3. Right shift the product of (2) by the number of bits set in the **unique blocker variation**. This is the second (and last) part of the hashing process for turning the key into a hashed index which can access the hash table
+4. Use the resulting key to access the pre-computed attack table
 # An example
 
-Consider a rook on A1, then the **blocker mask** ${}^RB^{A1}$ is:
+Consider a rook on A1, then the **relevant blocker set** ${}^R \! B^{A1}$ is
 
 ```
 0 0 0 0 0 0 0 0
@@ -64,9 +47,11 @@ Consider a rook on A1, then the **blocker mask** ${}^RB^{A1}$ is:
 0 1 1 1 1 1 1 0
 ```
 
-In general, there are $2^N$ possible blocker configurations for a piece $p$ on a square $s$, where $N$ is the number of set bits in the **blocker mask** ${}^p B^{s}$. In this case, there are $2^{12} = 4096$ unique blocker configurations for a rook on A1.
+Note that the **relevant blocker set** does not include the edges of the board because the occupancy of a square on the edge of the board does not affect the sliding piece's ability to attack that square.
 
-Three possible blocker configurations for a rook on A1 ${}^R B^{A1}_1$, ${}^R B^{A1}_2$, ${}^R B^{A1}_3$ are:
+There are $2^{12} = 4096$ unique **blocker variations** for a rook on A1. In general, there are $2^n$ unique **blocker variations** for a piece $P$ on a square $S$, where $n$ is the number of set bits in the **relevant blocker set** ${}^P B^{S}$.
+
+Three possible **blocker variations** ${}^R \! B^{A1}_1$, ${}^R \! B^{A1}_2$, ${}^R \! B^{A1}_3$ for a rook on A1 include the following
 
 ```
 0 0 0 0 0 0 0 0    1 0 0 0 0 0 0 0    1 0 0 0 0 0 0 0
@@ -79,7 +64,7 @@ Three possible blocker configurations for a rook on A1 ${}^R B^{A1}_1$, ${}^R B^
 0 0 0 1 1 1 1 0    0 0 0 1 0 0 0 1    0 0 0 1 0 0 0 0
 ```
 
-Notice that we only care about the first set bit in each direction, so all of these blocker configurations can be reduced to a **unique blocker configuration** ${}^R B^{A1}_4$
+Notice that we only care about the first set bit in each direction, so all of these **blocker variations** can be reduced to a unique **blocker variation** ${}^R \! B^{A1}_4$
 
 ```
 0 0 0 0 0 0 0 0
@@ -92,7 +77,7 @@ Notice that we only care about the first set bit in each direction, so all of th
 0 0 0 1 0 0 0 0
 ```
 
-This **unique blocker configuration** should give us the **attack board** ${}^R A^{A1}_1$
+We hope that by indexing the rook attack database with this unique **blocker variation** we get the following **attack board** ${}^R \! A^{A1}_1$ in return:
 
 ```
 0 0 0 0 0 0 0 0
@@ -105,38 +90,39 @@ This **unique blocker configuration** should give us the **attack board** ${}^R 
 0 1 1 1 0 0 0 0
 ```
 
-Given some blocker configuration ${}^R B^{A1}_i$ for a rook on A1, we desire to lookup the respective **attack board** ${}^R A^{A1}_i$. In this example we need to store $2^{12} = 4096$ entries, where 12 happens to be the most potential amount of set bits for any given position of a rook. So we create a database `rookAttacks[64][4096]` which should take up about 2.1 MB of memory.
+$n = 12$ happens to be the maximum amount of possible blocker squares for a rook on any given square, so we can (inefficiently) create a database that holds 4096 entries for each square. That is, we create the database `rookAttacks[64][4096]` which should require $\approx$ 2.1 MB of memory.
 
-```
-(4096 blocker configurations) * (64 bits/blocker configuration) * (64 squares) = 16,777,216 bits ~= 2.1 MB
-``` 
+$$
+\begin{align}
 
-To store this attack board, we multiply all the unique blocker configurations ${}^R B^{A1}_j$ for $j \in [1, 4096]$ by a magic number ${}^Rm^{A1}$ specific to a rook on A1 and then hash the product using the following formula. This becomes our index to the database.
+(4096 \ \text{blocker configurations}) \cdot (64 \ \text{bits}/\text{blocker configuration}) \cdot (64 \ \text{squares}) &= 16,777,216 \ \text{bits} \\
 
-```math
-({}^R B^{A1}_j \cdot {}^R m^{A1}) >> (64 - \Vert {}^R B^{A1}_j \cdot {}^R m^{A1} \Vert)
-```
+&= 2,097,152 \ \text{bytes} \\
 
-where $>>$ is the right shift operator and $\Vert x \Vert$ denotes the number of set bits in a binary number $x$.
+&\approx 2.1 \ \text{MB}
 
+\end{align}
+$$
 
-# Finding magic numbers and creating the attack database
+A more efficient database would allocate only the necessary amount of space for the amount of unique **blocker variations** for each square. A rook has $2^{11} = 2048$ unique **blocker variations** on square B1 and $2^{10} = 1024$ unique **blocker variations** on square A4. Therefore, an efficient 2D database would be structured such that `rookAttacks[0]` has $2^{12} = 4096$ entries for square A1, `rookAttacks[1]` has $2^{11} = 2048$ entries for square B1, and `rookAttacks[24]` has $2^{10} = 1024$ entries for square A4.
 
-The brute force way for finding magic numbers that give perfect hashing for a piece `s` on square `s` is the following:
+To index the attack database we must pass the unique **blocker variation** ${}^R \! B^{A1}_4$ from above through the hashing function
+$$
+H({}^R \! B^{A1}_4) = ({}^R \! B^{A1}_4 \cdot {}^R m^{A1}) \gg (64 - \Vert {}^R \! B^{A1}_4 \Vert)
+$$
+# How to search for magic numbers
 
-1. Iterate over each blocker mask $^p B^{s}$
-2. Generate a random 64-bit integer, denoted the "magic" number ${}^p m^{s}$
-3. Create a database with $2^N$ entries where $N$ is the number of set bits in the blocker mask ${}^p B^{s}$
-4. Generate all the different blocker configurations ${}^p B^{s}_j$ for $j \in [1, 2^N]$ from the blocker mask
+The brute force way for finding magic numbers that give perfect hashing for a piece $P$ on a square $S$ is the following:
 
-   1. Calculate the attack board for the current blocker configuration
-
-   2. Generate the database index by multiplying the blocker configuration by the magic number and then right shifting the product by the number of set bits in the blocker mask
-
-   3. If the database slot is empty for this index, then store the attack board. Otherwise, if there is already an entry, then generate a new magic number and restart at step 6.
-
-5. If the loop ends with no clashes, then this is a valid magic number for the piece $p$ on square $s$
-
+1. Iterate over each **relevant blocker set** $^P \! B^{S}$
+2. Generate a random 64-bit integer, this is our magic number ${}^P m^{S}$
+3. (OPTION FOR INEFFICIENT DATABASE - only choose one) Allocate space for the attack database with $2^n$ entries for each square, where $n = \Vert {}^P \! B^S \Vert$ is the number of set bits in the ${}^P \! B^{S}$
+4. Generate all the different **unique blocker variations** ${}^P \! B^{S}_i$  for $i \in [1, 2^n]$ from the **relevant blocker set**
+	1. (OPTION FOR EFFICIENT DATABASE - only choose one) Allocate space for the attack database with $2^n$ entries for each square, where $n = \Vert {}^P \! B^S_i \Vert$ is the number of set bits in ${}^P \! B^{S}_i$
+	2. Calculate the **attack board** ${}^P \! A^{S}_i$ for the current **unique blocker variation**
+	3. Generate the database index $H({}^P \! B^S_i)$ by passing ${}^P \! B^{S}_i$ through the hashing function
+	4. If the database slot is empty for this index, then store the attack board. Otherwise, if there is already an entry, then generate a new magic number and restart at step 4.3
+5. If the loop ends with no collisions, then ${}^P m^{S}$ is a valid magic number for $P$ on $S$. Otherwise, collisions indicate that the magic number produces the same hashed index as a different magic number, and the goal here is perfect hashing
 # Resources
 - [Chess programming wiki](https://www.chessprogramming.org/Magic_Bitboards)
 - [This blog post](https://rhysre.net/fast-chess-move-generation-with-magic-bitboards.html)
