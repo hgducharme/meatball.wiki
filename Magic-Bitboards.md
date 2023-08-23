@@ -17,9 +17,29 @@ Allow $P$ to be on a square $S$. The universal blocker set ${}^P U^{S}$ for $P$ 
 
 Since ${}^P B^{S}_i$ is a 64-bit integer and we must store $2^n$ entries for every $P$ on every $S$, it is desirable to reduce the memory requirements by hashing ${}^P B^{S}_i$ into an integer with as minimal amount of bits as possible. We define the [surjective](https://en.wikipedia.org/wiki/Surjective_function) [hash function](https://en.wikipedia.org/wiki/Hash_function) $H$ as
 
-$$H({}^P B^S_i) = ({}^P B^S_i \cdot {}^P m^S) \gg (64 - \Vert {}^P B^S_i \Vert)$$
+$$
+H({}^P B^S_i) = ({}^P B^S_i \cdot {}^P m^S) \gg (64 - \Vert {}^P B^S_i \Vert)
+$$
 
 where $\gg$ denotes the bitwise right shift operator, and ${}^P m^S$ is the chosen "magic" number for $P$ on $S$. The "magic" number is a random 64-bit integer selected in order to ensure perfect hashing. The goal of a magic number is such that when it is multiplied against a blocker variation, it maps the scattered placement of occupied bits into a consecutive ordering in the most significant bit positions of the product.
+
+For example, consider a bishop on B1:
+
+```
+                                          any consecutive
+universal blocker                         combination of
+set for bishop on      magic number       the masked bits
+b1,
+5 bits
+. . . . . . . .      . . . . . . . .     . . .[C D E F G]
+. . . . . . . .      . 1 . . . . . .     . . . . . . . .
+. . . . . . G .      . 1 . . . . . .     . . . . . . . .
+. . . . . F . .      . 1 . . . . . .     . . . . . . . .
+. . . . E . . .   *  . 1 . . . . . .  =  . . garbage . .   >> (64 - 5)
+. . . D . . . .      . 1 . . . . . .     . . . . . . . .
+. . C . . . . .      . . . . . . . .     . . . . . . . .
+. . . . . . . .      . . . . . . . .     . . . . . . . .
+```
 # Algorithm
 
 Consider a slider piece $P$ on a square $S$, then the following algorithm will produce the attack board given some blocker variation:
@@ -100,7 +120,9 @@ A more efficient database would allocate only the necessary amount of space for 
 
 To index the attack database we must pass the unique **blocker variation** ${}^R B^{A1}_4$ from above through the hashing function
 
-$$H({}^R B^{A1}_4) = ({}^R B^{A1}_4 \cdot {}^R m^{A1}) \gg (64 - \Vert {}^R B^{A1}_4 \Vert)$$
+$$
+H({}^R B^{A1}_4) = ({}^R B^{A1}_4 \cdot {}^R m^{A1}) \gg (64 - \Vert {}^R B^{A1}_4 \Vert)
+$$
 
 # How to search for magic numbers
 
