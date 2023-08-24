@@ -114,7 +114,7 @@ $$
 \end{aligned}
 $$
 
-A more efficient database would allocate only the necessary amount of space for the amount of unique **blocker variations** for each square. A rook has $2^{11} = 2048$ unique **blocker variations** on square B1 and $2^{10} = 1024$ unique **blocker variations** on square A4. Therefore, an efficient 2D database would be structured such that `rookAttacks[0]` has $2^{12} = 4096$ entries for square A1, `rookAttacks[1]` has $2^{11} = 2048$ entries for square B1, and `rookAttacks[24]` has $2^{10} = 1024$ entries for square A4.
+A more efficient database would allocate only the necessary amount of space for the amount of unique **blocker variations** for each square. This is precisely the discussion between [fixed size](https://www.chessprogramming.org/Magic_Bitboards#Plain) and ["fancy"](https://www.chessprogramming.org/Magic_Bitboards#Fancy) magic bitboards. A rook has $2^{11} = 2048$ unique **blocker variations** on square B1 and $2^{10} = 1024$ unique **blocker variations** on square A4. Therefore, an efficient 2D database would be structured such that `rookAttacks[0]` has $2^{12} = 4096$ entries for square A1, `rookAttacks[1]` has $2^{11} = 2048$ entries for square B1, and `rookAttacks[24]` has $2^{10} = 1024$ entries for square A4.
 
 To index the attack database we must pass the unique **blocker variation** ${}^R B^{A1}_4$ from above through the hash function
 
@@ -127,13 +127,13 @@ To see how to find and choose the magic number ${}^R m^{A1}$, see the section [h
 
 The brute force way for finding magic numbers that give perfect hashing for a piece $P$ on a square $S$ is given below. 
 
-NOTE: steps 3 and 4.1 relate to the construction of the database, and **only one option should be chosen.** That is, implement step 3 if you are fine with a slightly inefficient database that has a bit more space requirement, and implement step 4.1 if you desire a database with more efficient space allocation. **You should not implement both steps.**
+NOTE: steps 3 and 4.1 relate to the construction of the database, and **only one option should be chosen.** That is, implement step 3 for a [fixed size](https://www.chessprogramming.org/Magic_Bitboards#Plain) attack database, and implement step 4.1 if you desire a database with more efficient space allocation, called a ["fancy"](https://www.chessprogramming.org/Magic_Bitboards#Fancy) attack database. **You should not implement both steps.**
 
 1. Iterate over each **universal blocker set** $^P U^{S}$
 2. Generate a random 64-bit integer, this is our magic number ${}^P m^{S}$
-3. (option A) Allocate space for the attack database with $2^n$ entries for each square, where $n = \Vert {}^P U^S \Vert$ is the number of set bits in the universal blocker set ${}^P U^{S}$
+3. (option A: fixed size database) Allocate space for the attack database with $2^n$ entries for each square, where $n = \Vert {}^P U^S \Vert$ is the number of set bits in the universal blocker set ${}^P U^{S}$
 4. Generate all the **unique blocker variations** ${}^P B^{S}_i$  for $i \in [1, 2^n]$ from the **universal blocker set**
-	1. (option B) Allocate space for the attack database with $2^n$ entries for each square, where $n = \Vert {}^P B^S_i \Vert$ is the number of set bits in the **unique blocker variation** ${}^P B^{S}_i$
+	1. (option B: fancy database) Allocate space for the attack database with $2^n$ entries for each square, where $n = \Vert {}^P B^S_i \Vert$ is the number of set bits in the **unique blocker variation** ${}^P B^{S}_i$
 	2. Calculate the **attack board** ${}^P A^{S}_i$ for the current **unique blocker variation**
 	3. Pass ${}^P B^{S}_i$ through the hash function to generate the hashed database index $H({}^P B^S_i)$
 	4. If the database slot is empty for this index, then store the attack board. Otherwise, if there is already an entry, then generate a new magic number and restart at step 4.3
